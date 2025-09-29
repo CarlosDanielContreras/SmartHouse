@@ -1,0 +1,22 @@
+﻿<?xml version = "1.0" encoding = "UTF-8" ?>
+<Application x:Class="SmartHouse.App"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:converters="clr-namespace:SmartHouse.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            
+            <!-- Convertidores -->
+            <converters:InvertedBoolConverter x:Key="InvertedBoolConverter"/>
+            <converters:LoginModeTextConverter x:Key="LoginModeTextConverter"/>
+            <converters:BooleanToStringConverter x:Key="BooleanToStringConverter"/>
+            <converters:LightColorConverter x:Key="LightColorConverter"/>
+            <converters:StatusBackgroundConverter x:Key="StatusBackgroundConverter"/>
+            <converters:IsZeroConverter x:Key="IsZeroConverter"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

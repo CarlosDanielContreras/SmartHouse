@@ -1,0 +1,45 @@
+# Archivos de usuario
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Archivos de compilación
+bin/
+obj/
+out/
+
+# Paquetes NuGet
+*.nupkg
+*.snupkg
+*.nuspec
+packages/
+*.NuGet.config
+
+# Archivos de VS
+.vs/
+*.dbmdl
+*.bak
+*.log
+*.ldf
+*.ndf
+
+# Archivos generados por MAUI
+*.apk
+*.aab
+*.apks
+*.app
+*.ipa
+*.xcarchive
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Configuración de Rider / VSCode
+.idea/
+.vscode/
