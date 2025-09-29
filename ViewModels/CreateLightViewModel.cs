@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using SmartHouse.Services;
+using SmartHouse.Messages;
 
 namespace SmartHouse.ViewModels
 {
@@ -24,7 +26,7 @@ namespace SmartHouse.ViewModels
 
             if (string.IsNullOrWhiteSpace(LightName))
             {
-                await Shell.Current.DisplayAlert("Error", "Por favor ingresa un nombre para la luz", "OK");
+                await Shell.Current.DisplayAlert("⚠️ Campo Requerido", "Por favor ingresa un nombre para la luz", "OK");
                 return;
             }
 
@@ -32,24 +34,34 @@ namespace SmartHouse.ViewModels
 
             try
             {
-                bool success = await _supabaseService.CreateLightAsync(LightName.Trim());
+                string trimmedName = LightName.Trim();
+                bool success = await _supabaseService.CreateLightAsync(trimmedName);
 
                 if (success)
                 {
-                    await Shell.Current.DisplayAlert("Éxito", "Luz creada correctamente", "OK");
-                    LightName = string.Empty; // Limpiar el campo
+                    // Notificación elegante
+                    await Shell.Current.DisplayAlert(
+                        "✅ Luz Creada", 
+                        $"La luz '{trimmedName}' se ha creado exitosamente", 
+                        "OK");
                     
-                    // Navegar de regreso a la página de administración
+                    // Notificar para actualizar ambas listas
+                    WeakReferenceMessenger.Default.Send(new LightsUpdatedMessage(true));
+                    WeakReferenceMessenger.Default.Send(new EventsUpdatedMessage(true));
+                    
+                    LightName = string.Empty;
+                    
+                    // Navegar de regreso
                     await Shell.Current.GoToAsync("//main");
                 }
                 else
                 {
-                    await Shell.Current.DisplayAlert("Error", "No se pudo crear la luz", "OK");
+                    await Shell.Current.DisplayAlert("❌ Error", "No se pudo crear la luz", "OK");
                 }
             }
             catch (Exception ex)
             {
-                await Shell.Current.DisplayAlert("Error", ex.Message, "OK");
+                await Shell.Current.DisplayAlert("❌ Error", ex.Message, "OK");
             }
             finally
             {

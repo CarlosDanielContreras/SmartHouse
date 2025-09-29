@@ -17,6 +17,9 @@
             <converters:LightColorConverter x:Key="LightColorConverter"/>
             <converters:StatusBackgroundConverter x:Key="StatusBackgroundConverter"/>
             <converters:IsZeroConverter x:Key="IsZeroConverter"/>
+            <converters:ActionToColorConverter x:Key="ActionToColorConverter"/>
+            <converters:ActionToEmojiConverter x:Key="ActionToEmojiConverter"/>
+            <converters:EventsCountConverter x:Key="EventsCountConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

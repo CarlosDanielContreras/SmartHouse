@@ -1,12 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using SmartHouse.Services;
 using SmartHouse.Models;
+using SmartHouse.Messages;
 using System.Collections.ObjectModel;
 
 namespace SmartHouse.ViewModels
 {
-    public partial class ManageLightsViewModel : BaseViewModel
+    public partial class ManageLightsViewModel : BaseViewModel, IRecipient<LightsUpdatedMessage>
     {
         private readonly SupabaseService _supabaseService;
 
@@ -18,6 +20,18 @@ namespace SmartHouse.ViewModels
             _supabaseService = supabaseService;
             Title = "Administrar Luces";
             lights = new ObservableCollection<Light>();
+            
+            // Registrarse para recibir mensajes de actualización
+            WeakReferenceMessenger.Default.Register(this);
+        }
+
+        // Recibir mensaje cuando se actualicen las luces
+        public void Receive(LightsUpdatedMessage message)
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                await LoadLightsAsync();
+            });
         }
 
         [RelayCommand]
@@ -50,30 +64,51 @@ namespace SmartHouse.ViewModels
         [RelayCommand]
         async Task ToggleLightAsync(Light light)
         {
-            if (IsBusy) return;
+            if (IsBusy || light == null) return;
+
+            // Guardar el estado actual por si falla
+            bool originalStatus = light.IsOn;
+            bool newStatus = !light.IsOn;
+            string lightName = light.Name;
 
             try
             {
-                bool newStatus = !light.IsOn;
+                // Actualizar inmediatamente la UI
+                light.IsOn = newStatus;
+
+                // Actualizar en la base de datos
                 bool success = await _supabaseService.UpdateLightStatusAsync(light.Id, newStatus);
 
                 if (success)
                 {
-                    light.IsOn = newStatus;
-                    var statusText = newStatus ? "encendida" : "apagada";
+                    // Notificar al historial
+                    WeakReferenceMessenger.Default.Send(new EventsUpdatedMessage(true));
                     
-                    MessagingCenter.Send(this, "EventsUpdated");
+                    // Mostrar notificación elegante
+                    var statusIcon = newStatus ? "✅" : "❌";
+                    var statusText = newStatus ? "ENCENDIDA" : "APAGADA";
                     
-                    await Shell.Current.DisplayAlert("Éxito", $"Luz '{light.Name}' {statusText}", "OK");
+                    // Notificación mejorada
+                    await Shell.Current.DisplayAlert(
+                        $"💡 Estado Actualizado {statusIcon}", 
+                        $"{lightName}\nEstado: {statusText}", 
+                        "OK");
+                    
+                    // Pequeña animación/delay para que se vea el cambio
+                    await Task.Delay(300);
                 }
                 else
                 {
-                    await Shell.Current.DisplayAlert("Error", "No se pudo actualizar el estado de la luz", "OK");
+                    // Revertir el cambio si falló
+                    light.IsOn = originalStatus;
+                    await Shell.Current.DisplayAlert("❌ Error", "No se pudo actualizar el estado de la luz", "OK");
                 }
             }
             catch (Exception ex)
             {
-                await Shell.Current.DisplayAlert("Error", ex.Message, "OK");
+                // Revertir el cambio si hubo una excepción
+                light.IsOn = originalStatus;
+                await Shell.Current.DisplayAlert("❌ Error", ex.Message, "OK");
             }
         }
 
@@ -81,10 +116,10 @@ namespace SmartHouse.ViewModels
         async Task DeleteLightAsync(Light light)
         {
             bool confirm = await Shell.Current.DisplayAlert(
-                "Confirmar", 
+                "⚠️ Confirmar Eliminación", 
                 $"¿Estás seguro que deseas eliminar la luz '{light.Name}'?", 
-                "Sí", 
-                "No");
+                "Sí, eliminar", 
+                "Cancelar");
 
             if (!confirm) return;
 
@@ -95,16 +130,23 @@ namespace SmartHouse.ViewModels
                 if (success)
                 {
                     Lights.Remove(light);
-                    await Shell.Current.DisplayAlert("Éxito", "Luz eliminada correctamente", "OK");
+                    
+                    // Notificar al historial
+                    WeakReferenceMessenger.Default.Send(new EventsUpdatedMessage(true));
+                    
+                    await Shell.Current.DisplayAlert(
+                        "✅ Eliminada", 
+                        $"La luz '{light.Name}' ha sido eliminada correctamente", 
+                        "OK");
                 }
                 else
                 {
-                    await Shell.Current.DisplayAlert("Error", "No se pudo eliminar la luz", "OK");
+                    await Shell.Current.DisplayAlert("❌ Error", "No se pudo eliminar la luz", "OK");
                 }
             }
             catch (Exception ex)
             {
-                await Shell.Current.DisplayAlert("Error", ex.Message, "OK");
+                await Shell.Current.DisplayAlert("❌ Error", ex.Message, "OK");
             }
         }
 
@@ -117,7 +159,11 @@ namespace SmartHouse.ViewModels
         [RelayCommand]
         async Task LogoutAsync()
         {
-            bool confirm = await Shell.Current.DisplayAlert("Confirmar", "¿Deseas cerrar sesión?", "Sí", "No");
+            bool confirm = await Shell.Current.DisplayAlert(
+                "👋 Cerrar Sesión", 
+                "¿Deseas cerrar tu sesión actual?", 
+                "Sí, cerrar", 
+                "Cancelar");
             
             if (confirm)
             {
@@ -129,6 +175,12 @@ namespace SmartHouse.ViewModels
         public async Task InitializeAsync()
         {
             await LoadLightsAsync();
+        }
+
+        // Limpiar cuando se destruya el ViewModel
+        ~ManageLightsViewModel()
+        {
+            WeakReferenceMessenger.Default.Unregister<LightsUpdatedMessage>(this);
         }
     }
 }

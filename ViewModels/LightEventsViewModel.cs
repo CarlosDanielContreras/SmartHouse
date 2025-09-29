@@ -1,17 +1,15 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using SmartHouse.Services;
 using SmartHouse.Models;
+using SmartHouse.Messages;
 using System.Collections.ObjectModel;
 
 namespace SmartHouse.ViewModels
 {
-    public partial class LightEventsViewModel : BaseViewModel
+    public partial class LightEventsViewModel : BaseViewModel, IRecipient<EventsUpdatedMessage>
     {
-        protected async void OnAppearing()
-        {
-            await InitializeAsync(); // Esto debería recargar los eventos
-        }
         private readonly SupabaseService _supabaseService;
 
         [ObservableProperty]
@@ -23,8 +21,15 @@ namespace SmartHouse.ViewModels
             Title = "Historial de Movimientos";
             events = new ObservableCollection<LightEvent>();
             
-            // Suscribirse a actualizaciones de eventos
-            MessagingCenter.Subscribe<ManageLightsViewModel>(this, "EventsUpdated", async (sender) =>
+            // Registrarse para recibir mensajes
+            WeakReferenceMessenger.Default.Register(this);
+        }
+
+        // Manejar el mensaje cuando se actualicen los eventos
+        public void Receive(EventsUpdatedMessage message)
+        {
+            // Recargar los eventos cuando se reciba el mensaje
+            MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await LoadEventsAsync();
             });
@@ -66,6 +71,12 @@ namespace SmartHouse.ViewModels
         public async Task InitializeAsync()
         {
             await LoadEventsAsync();
+        }
+
+        // Limpiar cuando se destruya el ViewModel
+        ~LightEventsViewModel()
+        {
+            WeakReferenceMessenger.Default.Unregister<EventsUpdatedMessage>(this);
         }
     }
 }

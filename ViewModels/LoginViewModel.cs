@@ -26,9 +26,6 @@ namespace SmartHouse.ViewModels
         [RelayCommand]
         async Task LoginAsync()
         {
-            // Agregar debugging
-            System.Diagnostics.Debug.WriteLine("LoginAsync called");
-            
             if (IsBusy) return;
 
             if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrWhiteSpace(Password))
@@ -41,9 +38,6 @@ namespace SmartHouse.ViewModels
 
             try
             {
-                // Por ahora, simular login exitoso para probar navegación
-                await Shell.Current.DisplayAlert("Debug", "Intentando login...", "OK");
-                
                 bool success = IsLoginMode 
                     ? await _supabaseService.LoginAsync(Email, Password)
                     : await _supabaseService.RegisterAsync(Email, Password);

@@ -300,9 +300,9 @@ namespace SmartHouse.Services
 
                 foreach (var evt in result.Models)
                 {
-                    if (lightDict.ContainsKey(evt.LightId))
+                    if (lightDict.TryGetValue(evt.LightId, out var lightName))
                     {
-                        evt.LightName = lightDict[evt.LightId];
+                        evt.LightName = lightName;
                     }
                 }
 
